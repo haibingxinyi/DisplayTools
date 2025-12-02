@@ -24,7 +24,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		26A999E62EDF2366009993C6 /* DisplayTools.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DisplayTools.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		26A999E62EDF2366009993C6 /* 多屏切换工具.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "多屏切换工具.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		26A999F32EDF2368009993C6 /* DisplayToolsTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DisplayToolsTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		26A999FD2EDF2368009993C6 /* DisplayToolsUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DisplayToolsUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -85,7 +85,7 @@
 		26A999E72EDF2366009993C6 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				26A999E62EDF2366009993C6 /* DisplayTools.app */,
+				26A999E62EDF2366009993C6 /* 多屏切换工具.app */,
 				26A999F32EDF2368009993C6 /* DisplayToolsTests.xctest */,
 				26A999FD2EDF2368009993C6 /* DisplayToolsUITests.xctest */,
 			);
@@ -114,7 +114,7 @@
 			packageProductDependencies = (
 			);
 			productName = DisplayTools;
-			productReference = 26A999E62EDF2366009993C6 /* DisplayTools.app */;
+			productReference = 26A999E62EDF2366009993C6 /* 多屏切换工具.app */;
 			productType = "com.apple.product-type.application";
 		};
 		26A999F22EDF2368009993C6 /* DisplayToolsTests */ = {
@@ -399,6 +399,8 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "多屏";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -406,7 +408,7 @@
 				);
 				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.yxq.ios.DisplayTools;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = "多屏切换工具";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -429,6 +431,8 @@
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "多屏";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -436,7 +440,7 @@
 				);
 				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.yxq.ios.DisplayTools;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = "多屏切换工具";
 				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -463,7 +467,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DisplayTools.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DisplayTools";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/多屏切换工具.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/多屏切换工具";
 			};
 			name = Debug;
 		};
@@ -483,7 +487,7 @@
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/DisplayTools.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/DisplayTools";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/多屏切换工具.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/多屏切换工具";
 			};
 			name = Release;
 		};
