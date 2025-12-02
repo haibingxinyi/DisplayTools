@@ -18,7 +18,7 @@ struct ContentView: View {
                     .font(.system(size: 48))
                     .foregroundStyle(.tint)
                 
-                Text("显示器工具")
+                Text("多屏切换工具")
                     .font(.title)
                 
                 Text("当前模式：\(displayManager.currentMode)")

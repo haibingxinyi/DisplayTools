@@ -7,7 +7,9 @@
     <key>CFBundleIdentifier</key>
     <string>com.example.DisplayTools</string>
     <key>CFBundleName</key>
-    <string>DisplayTools</string>
+    <string>多屏切换工具</string>
+    <key>CFBundleDisplayName</key>
+    <string>多屏切换工具</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
