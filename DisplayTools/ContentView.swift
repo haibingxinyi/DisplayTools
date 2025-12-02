@@ -102,6 +102,16 @@ struct ContentView: View {
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                 }
+                
+                Divider()
+                    .padding(.vertical)
+                
+                Button("退出程序") {
+                    NSApplication.shared.terminate(nil)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .foregroundStyle(.secondary)
             }
             .padding()
         }
