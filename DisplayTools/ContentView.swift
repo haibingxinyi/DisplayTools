@@ -24,23 +24,58 @@ struct ContentView: View {
                 .font(.headline)
                 .foregroundStyle(displayManager.currentMode == "镜像模式" ? .orange : .blue)
             
+            if !displayManager.displays.isEmpty {
+                VStack(alignment: .leading) {
+                    Text("已连接显示器：")
+                        .font(.subheadline)
+                        .padding(.top, 5)
+                    ForEach(displayManager.displays) { display in
+                        HStack {
+                            Image(systemName: "display")
+                            Text(display.name)
+                        }
+                    }
+                }
+                .padding(.vertical)
+            }
+            
             Text(displayManager.statusMessage)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             
-            Button(action: {
-                displayManager.toggleDisplayMode()
-            }) {
-                Text("切换镜像/扩展")
-                    .font(.headline)
-                    .padding()
-                    .frame(minWidth: 200)
+            if displayManager.currentMode == "扩展模式" {
+                Text("选择镜像源：")
+                    .font(.caption)
+                ForEach(displayManager.displays) { display in
+                    Button(action: {
+                        displayManager.startMirroring(sourceId: display.id)
+                    }) {
+                        Text("镜像 \(display.name)")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
+            } else if displayManager.currentMode == "镜像模式" {
+                Button(action: {
+                    displayManager.stopMirroring()
+                }) {
+                    Text("停止镜像 (恢复扩展)")
+                        .font(.headline)
+                        .padding()
+                        .frame(minWidth: 200)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+            } else {
+                Button("刷新状态") {
+                    displayManager.refreshDisplays()
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
         }
         .padding()
-        .frame(minWidth: 300, minHeight: 200)
+        .frame(minWidth: 300, minHeight: 300)
     }
 }
 

@@ -1,13 +1,57 @@
 import Foundation
 import CoreGraphics
 import Combine
+import AppKit
+
+struct Display: Identifiable, Equatable {
+    let id: CGDirectDisplayID
+    let name: String
+}
 
 class DisplayManager: ObservableObject {
     @Published var statusMessage: String = "就绪"
     @Published var currentMode: String = "未知"
+    @Published var displays: [Display] = []
+    
+    private var nameCache: [CGDirectDisplayID: String] = [:]
     
     init() {
+        refreshDisplays()
+    }
+    
+    func refreshDisplays() {
         checkCurrentMode()
+        updateDisplayList()
+    }
+    
+    func updateDisplayList() {
+        var displayCount: UInt32 = 0
+        var onlineDisplays = [CGDirectDisplayID](repeating: 0, count: 10)
+        CGGetOnlineDisplayList(10, &onlineDisplays, &displayCount)
+        
+        var newDisplays: [Display] = []
+        let screens = NSScreen.screens
+        
+        for i in 0..<Int(displayCount) {
+            let id = onlineDisplays[i]
+            var name = "显示器 \(id)"
+            
+            // Try to find name in NSScreen
+            if let screen = screens.first(where: {
+                ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID) == id
+            }) {
+                name = screen.localizedName
+                // Update cache
+                nameCache[id] = name
+            } else if let cachedName = nameCache[id] {
+                // Use cache if available (e.g. in mirror mode)
+                name = cachedName
+            }
+            
+            newDisplays.append(Display(id: id, name: name))
+        }
+        
+        self.displays = newDisplays
     }
     
     func checkCurrentMode() {
@@ -35,14 +79,12 @@ class DisplayManager: ObservableObject {
             
             currentMode = isMirroring ? "镜像模式" : "扩展模式"
         } else {
-            // Only 1 active display. Check online displays to see if we are in hardware mirror mode
+            // Only 1 active display. Check online displays
             var onlineCount: UInt32 = 0
             var onlineDisplays = [CGDirectDisplayID](repeating: 0, count: 10)
             CGGetOnlineDisplayList(10, &onlineDisplays, &onlineCount)
             
             if onlineCount >= 2 {
-                // We have multiple displays connected but only 1 is active.
-                // This usually means they are mirrored (and consolidated).
                 currentMode = "镜像模式"
             } else {
                 currentMode = "单显示器"
@@ -51,73 +93,82 @@ class DisplayManager: ObservableObject {
     }
     
     func toggleDisplayMode() {
-        var displayCount: UInt32 = 0
-        var displays = [CGDirectDisplayID](repeating: 0, count: 10)
-        
-        // Try active displays first
-        CGGetActiveDisplayList(10, &displays, &displayCount)
-        
-        var usingOnline = false
-        if displayCount < 2 {
-            // If only 1 active, check online displays
-            CGGetOnlineDisplayList(10, &displays, &displayCount)
-            usingOnline = true
+        // Default toggle: If extended, mirror main to others. If mirror, stop mirroring.
+        if currentMode == "扩展模式" {
+            // Mirror Main to others
+            let mainDisplay = CGMainDisplayID()
+            startMirroring(sourceId: mainDisplay)
+        } else if currentMode == "镜像模式" {
+            stopMirroring()
+        } else {
+            refreshDisplays()
         }
+    }
+    
+    func startMirroring(sourceId: CGDirectDisplayID) {
+        var displayCount: UInt32 = 0
+        var onlineDisplays = [CGDirectDisplayID](repeating: 0, count: 10)
+        CGGetOnlineDisplayList(10, &onlineDisplays, &displayCount)
         
         guard displayCount >= 2 else {
-            statusMessage = "需要至少两个显示器才能切换。"
-            checkCurrentMode()
+            statusMessage = "需要至少两个显示器。"
             return
         }
-        
-        let mainDisplay = CGMainDisplayID()
-        var secondaryDisplay: CGDirectDisplayID?
-        
-        for i in 0..<Int(displayCount) {
-            if displays[i] != mainDisplay {
-                secondaryDisplay = displays[i]
-                break
-            }
-        }
-        
-        guard let secondDisplay = secondaryDisplay else {
-            statusMessage = "无法识别辅助显示器。"
-            return
-        }
-        
-        // Determine if we are currently mirroring
-        // If we had to fall back to online displays (active < 2), we assume we are in a mirrored state
-        // that consolidated the displays.
-        let isMirroring = usingOnline || (CGDisplayMirrorsDisplay(secondDisplay) != kCGNullDirectDisplay)
         
         var config: CGDisplayConfigRef?
         let beginResult = CGBeginDisplayConfiguration(&config)
         
         guard beginResult == .success else {
-            statusMessage = "无法开始显示配置。"
+            statusMessage = "无法开始配置。"
             return
         }
         
-        if isMirroring {
-            // Currently mirroring, switch to extended
-            CGConfigureDisplayMirrorOfDisplay(config, secondDisplay, kCGNullDirectDisplay)
-            statusMessage = "已切换到扩展模式"
-        } else {
-            // Currently extended, switch to mirror
-            CGConfigureDisplayMirrorOfDisplay(config, secondDisplay, mainDisplay)
-            statusMessage = "已切换到镜像模式"
+        // For all other displays, set them to mirror the source
+        for i in 0..<Int(displayCount) {
+            let id = onlineDisplays[i]
+            if id != sourceId {
+                CGConfigureDisplayMirrorOfDisplay(config, id, sourceId)
+            }
         }
         
         let completeResult = CGCompleteDisplayConfiguration(config, .permanently)
         
-        if completeResult != .success {
-            statusMessage = "应用配置失败。"
+        if completeResult == .success {
+            statusMessage = "已开启镜像"
+            // Delay refresh
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                self.refreshDisplays()
+            }
+        } else {
+            statusMessage = "配置失败"
+        }
+    }
+    
+    func stopMirroring() {
+        var displayCount: UInt32 = 0
+        var onlineDisplays = [CGDirectDisplayID](repeating: 0, count: 10)
+        CGGetOnlineDisplayList(10, &onlineDisplays, &displayCount)
+        
+        var config: CGDisplayConfigRef?
+        let beginResult = CGBeginDisplayConfiguration(&config)
+        
+        guard beginResult == .success else { return }
+        
+        // Stop mirroring for all displays
+        for i in 0..<Int(displayCount) {
+            let id = onlineDisplays[i]
+            CGConfigureDisplayMirrorOfDisplay(config, id, kCGNullDirectDisplay)
         }
         
-        // Refresh mode status
-        // Add a small delay to allow system to update
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            self.checkCurrentMode()
+        let completeResult = CGCompleteDisplayConfiguration(config, .permanently)
+        
+        if completeResult == .success {
+            statusMessage = "已停止镜像"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                self.refreshDisplays()
+            }
+        } else {
+            statusMessage = "配置失败"
         }
     }
 }
