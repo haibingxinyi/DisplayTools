@@ -238,23 +238,64 @@ struct DisplayLayoutView: View {
             var newDisplay = tempDisplays[index]
             
             // Convert translation to logical coords
-            // NOTE: Y axis in CoreGraphics vs SwiftUI:
-            // CoreGraphics: (0,0) top-left of main display usually? No, global coords.
-            // SwiftUI: (0,0) top-left.
-            // Screen coords: usually Y increases downwards (like SwiftUI) or upwards (Quartz)?
-            // CGDisplayBounds: origin is top-left of the display in global coordinates.
-            // Global coords: Main display is (0,0). Y increases downwards.
-            // So translation matches perfectly.
-            
             let deltaX = translation.width / scale
             let deltaY = translation.height / scale
             
-            let newOrigin = CGPoint(
+            var newOrigin = CGPoint(
                 x: display.bounds.origin.x + deltaX,
                 y: display.bounds.origin.y + deltaY
             )
             
-            // Snap to grid/others? For now just simple move.
+            // Snapping Logic
+            let threshold: CGFloat = 20.0
+            
+            // Calculate proposed rect
+            var newRect = CGRect(origin: newOrigin, size: display.bounds.size)
+            
+            for other in tempDisplays where other.id != display.id {
+                let otherRect = other.bounds
+                
+                // Snap X
+                // Align Left to Left
+                if abs(newRect.minX - otherRect.minX) < threshold {
+                    newOrigin.x = otherRect.minX
+                } 
+                // Align Left to Right
+                else if abs(newRect.minX - otherRect.maxX) < threshold {
+                    newOrigin.x = otherRect.maxX
+                }
+                // Align Right to Left
+                else if abs(newRect.maxX - otherRect.minX) < threshold {
+                    newOrigin.x = otherRect.minX - newRect.width
+                }
+                // Align Right to Right
+                else if abs(newRect.maxX - otherRect.maxX) < threshold {
+                    newOrigin.x = otherRect.maxX - newRect.width
+                }
+                
+                // Re-calc rect for Y check (optional, but better to use snapped X?)
+                // Let's keep X and Y independent for now to avoid complexity order
+                
+                // Snap Y
+                // Align Top to Top
+                if abs(newRect.minY - otherRect.minY) < threshold {
+                    newOrigin.y = otherRect.minY
+                }
+                // Align Top to Bottom
+                else if abs(newRect.minY - otherRect.maxY) < threshold {
+                    newOrigin.y = otherRect.maxY
+                }
+                // Align Bottom to Top
+                else if abs(newRect.maxY - otherRect.minY) < threshold {
+                    newOrigin.y = otherRect.minY - newRect.height
+                }
+                // Align Bottom to Bottom
+                else if abs(newRect.maxY - otherRect.maxY) < threshold {
+                    newOrigin.y = otherRect.maxY - newRect.height
+                }
+            }
+            
+            // Apply Snapped Position
             newDisplay.bounds.origin = newOrigin
             tempDisplays[index] = newDisplay
         }
