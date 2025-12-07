@@ -50,10 +50,8 @@ struct ContentView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         
-                        // Create flexible columns based on display count (max 3 per row) for centered/filled look
-                        let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: max(1, min(displayManager.displays.count, 3)))
-                        
-                        LazyVGrid(columns: gridColumns, spacing: 10) {
+                        // Use HStack for better centering and symmetry control
+                        HStack(spacing: 20) {
                             ForEach(displayManager.displays) { display in
                                 Button(action: {
                                     displayManager.startMirroring(sourceId: display.id)
@@ -84,7 +82,9 @@ struct ContentView: View {
                             }
                         }
                     }
-                    .padding()
+                    .padding(.horizontal, 50) // Increased side margins for better balance
+                    .padding(.vertical)
+                    .frame(maxWidth: .infinity)
                     .background(Color(nsColor: .alternatingContentBackgroundColors[1]))
                     .cornerRadius(12)
                     
