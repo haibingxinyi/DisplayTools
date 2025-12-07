@@ -45,12 +45,15 @@ struct ContentView: View {
                     .foregroundStyle(.secondary)
                 
                 if displayManager.currentMode == "扩展模式" {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(spacing: 10) {
                         Text("点击下方按钮，将其他显示器镜像到该显示器：")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
+                        // Create flexible columns based on display count (max 3 per row) for centered/filled look
+                        let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: max(1, min(displayManager.displays.count, 3)))
+                        
+                        LazyVGrid(columns: gridColumns, spacing: 10) {
                             ForEach(displayManager.displays) { display in
                                 Button(action: {
                                     displayManager.startMirroring(sourceId: display.id)
@@ -67,8 +70,8 @@ struct ContentView: View {
                                             .font(.caption2)
                                             .foregroundStyle(.secondary)
                                     }
-                                    .padding()
-                                    .frame(maxWidth: .infinity, minHeight: 100)
+                                    .padding(8)
+                                    .frame(maxWidth: .infinity, minHeight: 80)
                                     .background(Color(nsColor: .controlBackgroundColor))
                                     .cornerRadius(8)
                                     .overlay(
