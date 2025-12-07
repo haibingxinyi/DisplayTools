@@ -96,12 +96,20 @@ struct ContentView: View {
                     .buttonStyle(.borderedProminent)
                     .tint(.red)
                 } else {
-                    Button("刷新状态") {
-                        displayManager.refreshDisplays()
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
+                    Text("当前无需特殊操作")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
+                
+                // Manual Refresh Button - Always visible or at least available
+                Button(action: {
+                    displayManager.refreshDisplays()
+                }) {
+                    Label("刷新状态", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .padding(.vertical, 5)
                 
                 Divider()
                     .padding(.vertical)

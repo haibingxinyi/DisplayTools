@@ -8,15 +8,30 @@ struct Display: Identifiable, Equatable {
     let name: String
 }
 
-class DisplayManager: ObservableObject {
+class DisplayManager: NSObject, ObservableObject {
     @Published var statusMessage: String = "就绪"
     @Published var currentMode: String = "未知"
     @Published var displays: [Display] = []
     
     private var nameCache: [CGDirectDisplayID: String] = [:]
     
-    init() {
+    override init() {
+        super.init()
         refreshDisplays()
+        
+        // Listen for screen configuration changes
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(screenConfigurationChanged),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+    }
+    
+    @objc func screenConfigurationChanged() {
+        DispatchQueue.main.async { [weak self] in
+            self?.refreshDisplays()
+        }
     }
     
     func refreshDisplays() {
