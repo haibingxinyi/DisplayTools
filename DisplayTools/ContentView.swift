@@ -84,6 +84,9 @@ struct ContentView: View {
                     .padding()
                     .background(Color(nsColor: .alternatingContentBackgroundColors[1]))
                     .cornerRadius(12)
+                    
+                    DisplayLayoutView(displayManager: displayManager)
+                    
                 } else if displayManager.currentMode == "镜像模式" {
                     Button(action: {
                         displayManager.stopMirroring()
@@ -124,6 +127,137 @@ struct ContentView: View {
             .padding()
         }
         .frame(minWidth: 400, minHeight: 500)
+    }
+}
+
+// MARK: - Display Layout View
+struct DisplayLayoutView: View {
+    @ObservedObject var displayManager: DisplayManager
+    @State private var tempDisplays: [Display] = []
+    
+    // Canvas coordinate space
+    private let canvasSize = CGSize(width: 400, height: 200)
+    private let scale: CGFloat = 0.05 // Map display pixels to view pixels (e.g., 2000px -> 100px)
+    
+    @State private var dragOffset: CGSize = .zero
+    @State private var draggingDisplayID: CGDirectDisplayID? = nil
+    
+    var body: some View {
+        VStack {
+            Text("拖拽方块调整显示器布局")
+                .font(.headline)
+            
+            Text("调整后点击“应用布局”生效")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            
+            ZStack {
+                Color.gray.opacity(0.1)
+                
+                // Draw a center cross reference
+                Path { path in
+                    path.move(to: CGPoint(x: canvasSize.width / 2, y: 0))
+                    path.addLine(to: CGPoint(x: canvasSize.width / 2, y: canvasSize.height))
+                    path.move(to: CGPoint(x: 0, y: canvasSize.height / 2))
+                    path.addLine(to: CGPoint(x: canvasSize.width, y: canvasSize.height / 2))
+                }
+                .stroke(Color.gray.opacity(0.2), style: StrokeStyle(lineWidth: 1, dash: [5]))
+                
+                ForEach(tempDisplays) { display in
+                    let isDragging = (display.id == draggingDisplayID)
+                    let currentOffset = isDragging ? dragOffset : .zero
+                    let rect = display.bounds
+                    
+                    // Convert logical coords to canvas coords (centered)
+                    // Logical (0,0) -> Canvas Center
+                    let canvasX = (rect.origin.x * scale) + (canvasSize.width / 2) + (rect.width * scale / 2)
+                    let canvasY = (rect.origin.y * scale) + (canvasSize.height / 2) + (rect.height * scale / 2)
+                    
+                    Rectangle()
+                        .fill(display.isMain ? Color.blue : Color.orange)
+                        .overlay(
+                            Text(display.name)
+                                .font(.caption)
+                                .foregroundStyle(.white)
+                                .padding(4)
+                        )
+                        .frame(
+                            width: max(40, rect.width * scale),
+                            height: max(30, rect.height * scale)
+                        )
+                        .position(x: canvasX, y: canvasY) // Position is center of view
+                        .offset(currentOffset)
+                        .gesture(
+                            DragGesture()
+                                .onChanged { value in
+                                    draggingDisplayID = display.id
+                                    dragOffset = value.translation
+                                }
+                                .onEnded { value in
+                                    finalizePosition(for: display, translation: value.translation)
+                                    dragOffset = .zero
+                                    draggingDisplayID = nil
+                                }
+                        )
+                        .zIndex(isDragging ? 1 : 0)
+                }
+            }
+            .frame(width: canvasSize.width, height: canvasSize.height)
+            .border(Color.gray.opacity(0.3))
+            .padding()
+            
+            HStack {
+                Button("重置") {
+                    resetTempDisplays()
+                }
+                .buttonStyle(.bordered)
+                
+                Button("应用布局") {
+                    displayManager.applyLayout(displays: tempDisplays)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding()
+        .background(Color(nsColor: .alternatingContentBackgroundColors[1]))
+        .cornerRadius(12)
+        .onAppear {
+            resetTempDisplays()
+        }
+        .onChange(of: displayManager.displays) { _ in
+            resetTempDisplays()
+        }
+    }
+    
+    private func resetTempDisplays() {
+        tempDisplays = displayManager.displays
+    }
+    
+    private func finalizePosition(for display: Display, translation: CGSize) {
+        if let index = tempDisplays.firstIndex(where: { $0.id == display.id }) {
+            var newDisplay = tempDisplays[index]
+            
+            // Convert translation to logical coords
+            // NOTE: Y axis in CoreGraphics vs SwiftUI:
+            // CoreGraphics: (0,0) top-left of main display usually? No, global coords.
+            // SwiftUI: (0,0) top-left.
+            // Screen coords: usually Y increases downwards (like SwiftUI) or upwards (Quartz)?
+            // CGDisplayBounds: origin is top-left of the display in global coordinates.
+            // Global coords: Main display is (0,0). Y increases downwards.
+            // So translation matches perfectly.
+            
+            let deltaX = translation.width / scale
+            let deltaY = translation.height / scale
+            
+            let newOrigin = CGPoint(
+                x: display.bounds.origin.x + deltaX,
+                y: display.bounds.origin.y + deltaY
+            )
+            
+            // Snap to grid/others? For now just simple move.
+            newDisplay.bounds.origin = newOrigin
+            tempDisplays[index] = newDisplay
+        }
     }
 }
 

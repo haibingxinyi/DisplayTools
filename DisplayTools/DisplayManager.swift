@@ -6,6 +6,8 @@ import AppKit
 struct Display: Identifiable, Equatable {
     let id: CGDirectDisplayID
     let name: String
+    var bounds: CGRect
+    var isMain: Bool
 }
 
 class DisplayManager: NSObject, ObservableObject {
@@ -63,7 +65,9 @@ class DisplayManager: NSObject, ObservableObject {
                 name = cachedName
             }
             
-            newDisplays.append(Display(id: id, name: name))
+            let bounds = CGDisplayBounds(id)
+            let isMain = (id == CGMainDisplayID())
+            newDisplays.append(Display(id: id, name: name, bounds: bounds, isMain: isMain))
         }
         
         self.displays = newDisplays
@@ -184,6 +188,35 @@ class DisplayManager: NSObject, ObservableObject {
             }
         } else {
             statusMessage = "配置失败"
+        }
+    }
+    func applyLayout(displays: [Display]) {
+        var config: CGDisplayConfigRef?
+        let beginResult = CGBeginDisplayConfiguration(&config)
+        
+        guard beginResult == .success else {
+            statusMessage = "无法开始配置布局。"
+            return
+        }
+        
+        for display in displays {
+            let origin = display.bounds.origin
+            // Origin must be integers
+            let x = Int32(origin.x)
+            let y = Int32(origin.y)
+            
+            CGConfigureDisplayOrigin(config, display.id, x, y)
+        }
+        
+        let completeResult = CGCompleteDisplayConfiguration(config, .permanently)
+        
+        if completeResult == .success {
+            statusMessage = "布局已应用"
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                self.refreshDisplays()
+            }
+        } else {
+            statusMessage = "布局应用失败"
         }
     }
 }
